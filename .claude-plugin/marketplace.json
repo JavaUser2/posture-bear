@@ -1,0 +1,5 @@
+{
+  "name": "posture-bear",
+  "owner": { "name": "JavaUser2" },
+  "plugins": [{ "name": "posture-bear", "source": "./" }]
+}
