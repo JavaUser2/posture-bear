@@ -1,1 +1,1 @@
-{ "name": "posture-bear", "version": "0.1.0", "description": "A cartoon bear pops up every 40 minutes of active use with a posture quip and a 10-second stretch", "types": "./types/index.d.ts" }
+{ "name": "posture-bear", "version": "0.1.0", "description": "A cartoon bear pops up every 40 minutes of active use with a posture quip and a 10-second stretch", "types": "./types/index.d.ts", "license": "MIT" }

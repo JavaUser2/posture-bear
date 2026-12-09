@@ -10,6 +10,10 @@ and one 10-second stretch.
 - Idle time doesn't count. A minute counts only if you typed, sent a prompt, or
   Claude was working in the last 5 minutes.
 - `/posture-bear` shows the bear now. `/posture-bear status` shows the time left.
+  `/posture-bear ok` and `/posture-bear snooze` do what the two buttons do.
+- In a cloud session opened from an app, where no screen is attached for mods
+  to draw on, the reminder arrives as text in the chat instead (no animation);
+  answer it with `/posture-bear ok` or `/posture-bear snooze`.
 - No system notifications. It uses only an in-app band and a small in-app toast.
 
 ## Install
@@ -33,5 +37,9 @@ click **+** next to the prompt box, then **Plugins**, **Add marketplace** with
 `JavaUser2/posture-bear`, then **Add plugin**.
 
 The bear shows once right after install as a preview, then every 40 minutes of
-active use. In the terminal it appears above the prompt; in the desktop app it
-opens in a small pane.
+active use. In the terminal it appears above the prompt; in the desktop app's Code tab
+(local session) it opens in a small pane.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -166,12 +166,26 @@ const PANE = 'posture-bear'
 // Apps (desktop, mobile) get a pane; the terminal gets the band above the prompt.
 async function openPane($: Engine): Promise<string> {
   const surfaces = await $.session.surfaces()
+  if (surfaces.length === 0) return 'no screen attached: text'
   if (!surfaces.some(one => one !== 'terminal')) return 'band only (terminal)'
   const opened = await $.ui.open({ id: PANE, title: '🐻 Posture check', placement: 'widget' })
   return opened.isPlaced ? 'pane placed' : `pane waiting: ${opened.reason}`
 }
 
-async function show($: Engine): Promise<string> {
+// Where no screen is attached (a cloud session seen from an app), the bear
+// can't be drawn: the reminder goes into the chat as text instead.
+function asText(reminder: Reminder): string {
+  return [
+    ...F.wave1.map(row => row.trimEnd()).filter(row => row.length > 0),
+    '',
+    `🐻 Posture check! ${reminder.quip}`,
+    `🧘 10-second stretch: ${reminder.tip}`,
+    '',
+    'Type /posture-bear ok (Got it 🐻) or /posture-bear snooze (1 hour).',
+  ].join('\n')
+}
+
+async function show($: Engine, fromTimer = false): Promise<string> {
   if (await read($, shown)) return openPane($)
   const quip = QUIPS[await draw($, K.quips, QUIPS.length)] ?? QUIPS[0] ?? ''
   const tip = TIPS[await draw($, K.tips, TIPS.length)] ?? TIPS[0] ?? ''
@@ -179,7 +193,13 @@ async function show($: Engine): Promise<string> {
   await update($, shown, () => reminder)
   await animate($)
   $.ui.toast('🐻 Posture check! Time to sit up straight.')
-  return openPane($)
+  const where = await openPane($)
+  if (fromTimer && (await $.session.surfaces()).length === 0) {
+    await $.session.append({
+      message: { type: 'system', content: [{ type: 'text', text: asText(reminder) }] },
+    })
+  }
+  return where
 }
 
 async function dismiss($: Engine, snooze: boolean) {
@@ -203,7 +223,7 @@ async function tick($: Engine) {
   await $.store.set(K.active, active)
 
   if (active >= REMIND_AFTER && now >= (await num($, K.snooze))) {
-    await show($)
+    await show($, true)
   }
 }
 
@@ -212,7 +232,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'posture-bear',
-      description: 'Posture bear: show it now, or see time until the next check',
+      description: 'Posture bear: show it now; add status, ok or snooze',
     })
     {
       lastTick = await $.clock.now()
@@ -263,10 +283,22 @@ export const register: Register = on => {
           (snooze > 0 ? ` (Snoozed for another ${Math.ceil(snooze / MINUTE)} min.)` : ''),
       }
     }
+    if (arg === 'ok' || arg === 'snooze') {
+      const isSnooze = arg === 'snooze'
+      await dismiss($, isSnooze)
+      return {
+        text: isSnooze
+          ? '🐻 Snoozed. See you in an hour.'
+          : '🐻 Nice posture! Next check in 40 minutes of active use.',
+      }
+    }
     const where = await show($)
-    const surfaces = (await $.session.surfaces()).join(', ') || 'none'
+    const reminder = await read($, shown)
+    if ((await $.session.surfaces()).length === 0 && reminder) {
+      return { text: asText(reminder) }
+    }
     return {
-      text: `🐻 Here comes the bear. [${where}; surfaces: ${surfaces}] (Use \`/posture-bear status\` to see the timer.)`,
+      text: `🐻 Here comes the bear. [${where}] (Use \`/posture-bear status\` to see the timer.)`,
     }
   })
 

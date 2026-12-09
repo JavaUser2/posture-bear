@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 type On = Parameters<Parameters<typeof test>[1]>[1]
 
 // An in-memory $.store beneath the mod.
-function memoryStore(on: On, seed: Record<string, unknown> = {}, surface = 'terminal') {
+function memoryStore(on: On, seed: Record<string, unknown> = {}, surfaces: string[] = ['terminal']) {
   const data = new Map<string, unknown>(Object.entries(seed))
   on('store.get', (_, e) => ({ value: data.get(e.key) }))
   on('store.set', (_, e) => {
@@ -16,7 +16,7 @@ function memoryStore(on: On, seed: Record<string, unknown> = {}, surface = 'term
   })
   on('ui.toast', () => ({ value: undefined }))
   on('clock.now', () => ({ value: 1_000_000 }))
-  on('session.surfaces', () => ({ value: [surface] }))
+  on('session.surfaces', () => ({ value: surfaces }))
   on('ui.close', () => ({ value: undefined }))
   return data
 }
@@ -66,7 +66,7 @@ test('quips do not repeat until all 40 are used', async ($, on) => {
 })
 
 test('on the desktop app the bear opens in a pane', async ($, on) => {
-  memoryStore(on, {}, 'desktop')
+  memoryStore(on, {}, ['desktop'])
   const opened: string[] = []
   on('ui.open', (_, e) => {
     opened.push(e.id)
@@ -84,4 +84,19 @@ test('on the desktop app the bear opens in a pane', async ($, on) => {
   await ui.press({ key: 'got-it' })
   expect(await ui.find({ type: 'Button', key: 'got-it' })).toBeUndefined()
   await ui.unmount()
+})
+
+test('with no screen attached, the reminder comes as text with ok and snooze', async ($, on) => {
+  const store = memoryStore(on, { activeMs: 41 * 60_000 }, [])
+  const ran = JSON.stringify(await $.command.run({ command: 'posture-bear', args: '' }))
+  expect(ran).toContain('10-second stretch')
+  expect(ran).toContain('/posture-bear ok')
+
+  const ok = JSON.stringify(await $.command.run({ command: 'posture-bear', args: 'ok' }))
+  expect(ok).toContain('Nice posture')
+  expect(store.get('activeMs')).toBe(0)
+
+  await $.command.run({ command: 'posture-bear', args: '' })
+  await $.command.run({ command: 'posture-bear', args: 'snooze' })
+  expect(Number(store.get('snoozeUntil'))).toBeGreaterThan(1_000_000)
 })
